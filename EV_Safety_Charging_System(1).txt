@@ -1,0 +1,66 @@
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+// Temperature sensor
+#define ONE_WIRE_BUS 2
+
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+// Relay
+#define RELAY_PIN 7
+
+// Safety temperature limit
+#define TEMP_LIMIT 40.0
+
+// Most 5V relay modules are active LOW
+#define RELAY_ON LOW
+#define RELAY_OFF HIGH
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+
+  pinMode(RELAY_PIN, OUTPUT);
+
+  // Keep demo load disconnected at startup
+  digitalWrite(RELAY_PIN, RELAY_OFF);
+
+  Serial.println("EV SAFETY CHARGING SYSTEM");
+  Serial.println("-------------------------");
+  Serial.println("System Started");
+}
+
+void loop() {
+  sensors.requestTemperatures();
+
+  float temperature = sensors.getTempCByIndex(0);
+
+  if (temperature == DEVICE_DISCONNECTED_C) {
+    Serial.println("ERROR: SENSOR NOT DETECTED!");
+
+    digitalWrite(RELAY_PIN, RELAY_OFF);
+
+    Serial.println("RELAY OFF - SAFETY MODE");
+  } else {
+    Serial.print("Temperature: ");
+    Serial.print(temperature);
+    Serial.println(" C");
+
+    if (temperature >= TEMP_LIMIT) {
+      digitalWrite(RELAY_PIN, RELAY_OFF);
+
+      Serial.println("HIGH TEMPERATURE!");
+      Serial.println("RELAY OFF - CHARGING CUT OFF");
+    } else {
+      digitalWrite(RELAY_PIN, RELAY_ON);
+
+      Serial.println("TEMPERATURE NORMAL");
+      Serial.println("RELAY ON - DEMO LOAD ENABLED");
+    }
+  }
+
+  Serial.println("-------------------------");
+
+  delay(1000);
+}
